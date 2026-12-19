@@ -36,7 +36,15 @@ const updateTotal = () => {
   if (deliveryFee) deliveryFee.textContent = currentDeliveryFee === null ? "À confirmer" : formatDh(currentDeliveryFee);
   if (totalPrice) totalPrice.textContent = currentDeliveryFee === null ? "À confirmer" : formatDh(itemsTotal + currentDeliveryFee);
   if (floatingTotal) floatingTotal.textContent = !quantity ? "Panier vide" : currentDeliveryFee === null ? `${formatDh(itemsTotal)} + livraison` : formatDh(itemsTotal + currentDeliveryFee);
-  if (submitOrder) submitOrder.disabled = !(quantity > 0 && currentDeliveryFee !== null && !submitting);
+  if (submitOrder) {
+    const requiredFieldsComplete = Boolean(
+      document.getElementById("name")?.value.trim() &&
+      normalizeMoroccanPhone(document.getElementById("phone")?.value || "") &&
+      document.getElementById("city")?.value.trim() &&
+      document.getElementById("address")?.value.trim()
+    );
+    submitOrder.disabled = !(quantity > 0 && requiredFieldsComplete && !submitting);
+  }
 };
 
 const renderCart = () => {
@@ -104,7 +112,9 @@ const normalizeMoroccanPhone = (phone) => {
 };
 const formatOrderMessage = (order) => {
   const items = order.items.map((item) => `• ${item.product} — ${item.color} × ${item.quantity}`).join("\n");
-  return `Bonjour TI Brothers 👋\n\nCommande #${order.id}\n${items}\n\nArticles : ${order.productTotal} DH\nLivraison : ${order.deliveryFee} DH\nTotal : ${order.total} DH\n\nNom : ${order.customer.name}\nTéléphone : ${order.customer.phone}\nVille : ${order.customer.city}\nAdresse : ${order.customer.address}`;
+  const delivery = Number.isFinite(order.deliveryFee) ? `${order.deliveryFee} DH` : "À confirmer";
+  const total = Number.isFinite(order.total) ? `${order.total} DH` : "À confirmer";
+  return `Bonjour TI Brothers 👋\n\nCommande #${order.id}\n${items}\n\nArticles : ${order.productTotal} DH\nLivraison : ${delivery}\nTotal : ${total}\n\nNom : ${order.customer.name}\nTéléphone : ${order.customer.phone}\nVille : ${order.customer.city}\nAdresse : ${order.customer.address}`;
 };
 
 document.querySelectorAll("[data-gallery-image]").forEach((thumb) => {
@@ -173,10 +183,13 @@ document.getElementById("city")?.addEventListener("input", () => {
   deliveryTimer = window.setTimeout(updateDeliveryFee, 350);
 });
 document.getElementById("city")?.addEventListener("change", updateDeliveryFee);
+["name", "phone", "address"].forEach((id) => {
+  document.getElementById(id)?.addEventListener("input", updateTotal);
+});
 
 orderForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (submitting || !cart.length || currentDeliveryFee === null) return;
+  if (submitting || !cart.length) return;
   const name = document.getElementById("name")?.value.trim() || "";
   const phoneInput = document.getElementById("phone");
   const phone = normalizeMoroccanPhone(phoneInput?.value.trim() || "");
@@ -213,8 +226,20 @@ orderForm?.addEventListener("submit", async (event) => {
     await updateDeliveryFee();
     if (orderStatus) orderStatus.textContent = `Commande #${order.id} enregistrée. WhatsApp va s'ouvrir.`;
   } catch (error) {
-    if (whatsappWindow) whatsappWindow.close();
-    if (orderStatus) orderStatus.textContent = error.message || "Une erreur est survenue. Réessayez.";
+    console.error("Order persistence failed; opening WhatsApp fallback.", error);
+    const quantity = getCartQuantity();
+    const fallbackOrder = {
+      id: "à confirmer",
+      items: cart,
+      productTotal: getBundleTotal(quantity),
+      deliveryFee: currentDeliveryFee,
+      total: currentDeliveryFee === null ? null : getBundleTotal(quantity) + currentDeliveryFee,
+      customer: { name, phone, city, address },
+    };
+    const fallbackUrl = `https://wa.me/212640186093?text=${encodeURIComponent(formatOrderMessage(fallbackOrder))}`;
+    if (whatsappWindow) whatsappWindow.location = fallbackUrl;
+    else window.location.assign(fallbackUrl);
+    if (orderStatus) orderStatus.textContent = "L'enregistrement en ligne a échoué. Votre commande est prête sur WhatsApp : envoyez le message pour la confirmer.";
   } finally {
     submitting = false;
     updateTotal();
