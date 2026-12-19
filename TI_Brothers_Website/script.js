@@ -113,7 +113,9 @@ const normalizeMoroccanPhone = (phone) => {
 };
 const formatOrderMessage = (order) => {
   const items = order.items.map((item) => `• ${item.product} — ${item.color} × ${item.quantity}`).join("\n");
-  return `Bonjour TI Brothers 👋\n\nCommande #${order.id}\n${items}\n\nArticles : ${order.productTotal} DH\nLivraison : ${order.deliveryFee} DH\nTotal : ${order.total} DH\n\nNom : ${order.customer.name}\nTéléphone : ${order.customer.phone}\nVille : ${order.customer.city}\nAdresse : ${order.customer.address}\n\nContact TI Brothers : 0640186093`;
+  const delivery = Number.isFinite(order.deliveryFee) ? `${order.deliveryFee} DH` : "À confirmer";
+  const total = Number.isFinite(order.total) ? `${order.total} DH` : "À confirmer";
+  return `Bonjour TI Brothers 👋\n\nCommande #${order.id}\n${items}\n\nArticles : ${order.productTotal} DH\nLivraison : ${delivery}\nTotal : ${total}\n\nNom : ${order.customer.name}\nTéléphone : ${order.customer.phone}\nVille : ${order.customer.city}\nAdresse : ${order.customer.address}`;
 };
 
 document.querySelectorAll("[data-gallery-image]").forEach((thumb) => {
@@ -229,18 +231,19 @@ orderForm?.addEventListener("submit", async (event) => {
     await updateDeliveryFee();
     if (orderStatus) orderStatus.textContent = `Commande #${order.id} enregistrée. WhatsApp va s'ouvrir — TI Brothers : 0640186093.`;
   } catch (error) {
+    console.error("Order persistence failed; opening WhatsApp fallback.", error);
     const fallbackOrder = {
-      id: "WhatsApp",
+      id: "à confirmer",
       items: cart,
       productTotal: getBundleTotal(getCartQuantity()),
-      deliveryFee: currentDeliveryFee === null ? "À confirmer" : formatDh(currentDeliveryFee),
-      total: currentDeliveryFee === null ? "À confirmer" : formatDh(getBundleTotal(getCartQuantity()) + currentDeliveryFee),
+      deliveryFee: currentDeliveryFee,
+      total: currentDeliveryFee === null ? null : getBundleTotal(getCartQuantity()) + currentDeliveryFee,
       customer: { name, phone, city, address },
     };
     const fallbackUrl = `https://wa.me/212640186093?text=${encodeURIComponent(formatOrderMessage(fallbackOrder))}`;
     if (whatsappWindow) whatsappWindow.location = fallbackUrl;
     else window.location.assign(fallbackUrl);
-    if (orderStatus) orderStatus.textContent = "La commande est envoyée via WhatsApp — cliquez sur le bouton si la page ne s'est pas ouverte.";
+    if (orderStatus) orderStatus.textContent = "L'enregistrement en ligne a échoué. Votre commande est prête sur WhatsApp : envoyez le message pour la confirmer.";
   } finally {
     submitting = false;
     updateTotal();
