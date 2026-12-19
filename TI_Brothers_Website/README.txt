@@ -27,7 +27,7 @@ Configuration Supabase
 Tarifs de livraison
 - Aucune ville ni aucun prix n'est prérempli.
 - Connecte-toi sur /admin.html et ajoute les tarifs réellement appliqués.
-- Le formulaire client n'accepte une commande que si un tarif actif existe pour sa ville.
+- L'enregistrement en ligne nécessite un tarif actif pour la ville. Si aucun tarif n'est configuré ou si l'API est indisponible, la commande est préparée sur WhatsApp pour confirmation manuelle.
 - Le tarif et le total sont recalculés côté serveur au moment de l'enregistrement.
 
 Déploiement et test
