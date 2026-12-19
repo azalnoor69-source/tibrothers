@@ -12,7 +12,6 @@ const productColors = new Map([
   ["Under Armour Black Beanie", "Noir"],
   ["Syna Black Beanie", "Noir"],
   ["Syna Black Beanie (V2)", "Noir"],
-  ["Syna Black Beanie (V3)", "Noir"],
   ["212 White Beanie", "Blanc"],
   ["Compass Navy Beanie", "Navy"],
   ["ROS Navy Beanie", "Navy"],
