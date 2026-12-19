@@ -95,7 +95,13 @@ const renderOrders = () => {
     select.addEventListener("change", () => changeStatus(order.id, select.value));
 
     const contact = row.querySelector(".contact-link");
-    contact.href = `https://wa.me/${order.customer_phone.replace(/\D/g, "")}`;
+    const localPhone = String(order.customer_phone || "").replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+    const internationalPhone = /^0[5-7]\d{8}$/.test(localPhone)
+      ? `212${localPhone.slice(1)}`
+      : /^\+?212[5-7]\d{8}$/.test(localPhone)
+        ? localPhone.replace(/^\+/, "")
+        : localPhone.replace(/^\+/, "");
+    contact.href = `https://wa.me/${internationalPhone}`;
     ordersTable.append(row);
   });
 };

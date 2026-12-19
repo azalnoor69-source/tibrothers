@@ -1,6 +1,12 @@
 const { databaseRequest, getProductTotal, normalizeCity, requireAdmin, requireConfig, sendJson } = require("../lib/supabase");
 
-const validPhone = (phone) => /^\+212[5-7]\d{8}$/.test(phone);
+const normalizePhone = (phone) => {
+  const compact = String(phone).replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+  if (/^0[5-7]\d{8}$/.test(compact)) return compact;
+  if (/^212[5-7]\d{8}$/.test(compact)) return `0${compact.slice(3)}`;
+  if (/^\+212[5-7]\d{8}$/.test(compact)) return `0${compact.slice(4)}`;
+  return null;
+};
 const validStatuses = new Set(["new", "confirmed", "shipped", "delivered", "cancelled"]);
 const productColors = new Map([
   ["Corteiz Black Beanie", "Noir"],
@@ -28,13 +34,13 @@ module.exports = async (req, res) => {
     const { clientRequestId, customer, items } = req.body || {};
     const safeCustomer = {
       name: String(customer?.name || "").trim(),
-      phone: String(customer?.phone || "").replace(/[\s()-]/g, ""),
+      phone: normalizePhone(customer?.phone),
       city: String(customer?.city || "").trim(),
       address: String(customer?.address || "").trim(),
     };
 
     if (!/^[\w-]{8,80}$/.test(String(clientRequestId || ""))) return sendJson(res, 400, { error: "Référence de commande invalide." });
-    if (safeCustomer.name.length < 2 || safeCustomer.name.length > 100 || !validPhone(safeCustomer.phone) || safeCustomer.city.length < 2 || safeCustomer.city.length > 100 || safeCustomer.address.length < 5 || safeCustomer.address.length > 300) {
+    if (safeCustomer.name.length < 2 || safeCustomer.name.length > 100 || !safeCustomer.phone || safeCustomer.city.length < 2 || safeCustomer.city.length > 100 || safeCustomer.address.length < 5 || safeCustomer.address.length > 300) {
       return sendJson(res, 400, { error: "Vérifiez les coordonnées et le numéro mobile marocain." });
     }
     if (!Array.isArray(items) || items.length < 1 || items.length > 20) return sendJson(res, 400, { error: "Panier invalide." });

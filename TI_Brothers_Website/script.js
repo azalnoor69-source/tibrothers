@@ -36,7 +36,15 @@ const updateTotal = () => {
   if (deliveryFee) deliveryFee.textContent = currentDeliveryFee === null ? "À confirmer" : formatDh(currentDeliveryFee);
   if (totalPrice) totalPrice.textContent = currentDeliveryFee === null ? "À confirmer" : formatDh(itemsTotal + currentDeliveryFee);
   if (floatingTotal) floatingTotal.textContent = !quantity ? "Panier vide" : currentDeliveryFee === null ? `${formatDh(itemsTotal)} + livraison` : formatDh(itemsTotal + currentDeliveryFee);
-  if (submitOrder) submitOrder.disabled = !(quantity > 0 && currentDeliveryFee !== null && !submitting);
+  if (submitOrder) {
+    const requiredFieldsComplete = Boolean(
+      document.getElementById("name")?.value.trim() &&
+      normalizeMoroccanPhone(document.getElementById("phone")?.value || "") &&
+      document.getElementById("city")?.value.trim() &&
+      document.getElementById("address")?.value.trim()
+    );
+    submitOrder.disabled = !(quantity > 0 && requiredFieldsComplete && !submitting);
+  }
 };
 
 const renderCart = () => {
@@ -97,14 +105,15 @@ const updateDeliveryFee = async () => {
 };
 
 const normalizeMoroccanPhone = (phone) => {
-  const compact = phone.replace(/[\s()-]/g, "");
-  if (/^0[5-7]\d{8}$/.test(compact)) return `+212${compact.slice(1)}`;
-  if (/^\+212[5-7]\d{8}$/.test(compact)) return compact;
+  const compact = String(phone).replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+  if (/^0[5-7]\d{8}$/.test(compact)) return compact;
+  if (/^212[5-7]\d{8}$/.test(compact)) return `0${compact.slice(3)}`;
+  if (/^\+212[5-7]\d{8}$/.test(compact)) return `0${compact.slice(4)}`;
   return null;
 };
 const formatOrderMessage = (order) => {
   const items = order.items.map((item) => `• ${item.product} — ${item.color} × ${item.quantity}`).join("\n");
-  return `Bonjour TI Brothers 👋\n\nCommande #${order.id}\n${items}\n\nArticles : ${order.productTotal} DH\nLivraison : ${order.deliveryFee} DH\nTotal : ${order.total} DH\n\nNom : ${order.customer.name}\nTéléphone : ${order.customer.phone}\nVille : ${order.customer.city}\nAdresse : ${order.customer.address}`;
+  return `Bonjour TI Brothers 👋\n\nCommande #${order.id}\n${items}\n\nArticles : ${order.productTotal} DH\nLivraison : ${order.deliveryFee} DH\nTotal : ${order.total} DH\n\nNom : ${order.customer.name}\nTéléphone : ${order.customer.phone}\nVille : ${order.customer.city}\nAdresse : ${order.customer.address}\n\nContact TI Brothers : 0640186093`;
 };
 
 document.querySelectorAll("[data-gallery-image]").forEach((thumb) => {
@@ -173,10 +182,15 @@ document.getElementById("city")?.addEventListener("input", () => {
   deliveryTimer = window.setTimeout(updateDeliveryFee, 350);
 });
 document.getElementById("city")?.addEventListener("change", updateDeliveryFee);
+["name", "phone", "address"].forEach((id) => {
+  document.getElementById(id)?.addEventListener("input", () => {
+    updateTotal();
+  });
+});
 
 orderForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (submitting || !cart.length || currentDeliveryFee === null) return;
+  if (submitting || !cart.length) return;
   const name = document.getElementById("name")?.value.trim() || "";
   const phoneInput = document.getElementById("phone");
   const phone = normalizeMoroccanPhone(phoneInput?.value.trim() || "");
@@ -189,6 +203,8 @@ orderForm?.addEventListener("submit", async (event) => {
     phoneInput?.focus();
     return;
   }
+  phoneInput.value = phone;
+  phoneInput.setCustomValidity("");
   submitting = true;
   updateTotal();
   if (orderStatus) orderStatus.textContent = "Enregistrement sécurisé de votre commande…";
@@ -211,10 +227,20 @@ orderForm?.addEventListener("submit", async (event) => {
     orderForm.reset();
     renderCart();
     await updateDeliveryFee();
-    if (orderStatus) orderStatus.textContent = `Commande #${order.id} enregistrée. WhatsApp va s'ouvrir.`;
+    if (orderStatus) orderStatus.textContent = `Commande #${order.id} enregistrée. WhatsApp va s'ouvrir — TI Brothers : 0640186093.`;
   } catch (error) {
-    if (whatsappWindow) whatsappWindow.close();
-    if (orderStatus) orderStatus.textContent = error.message || "Une erreur est survenue. Réessayez.";
+    const fallbackOrder = {
+      id: "WhatsApp",
+      items: cart,
+      productTotal: getBundleTotal(getCartQuantity()),
+      deliveryFee: currentDeliveryFee === null ? "À confirmer" : formatDh(currentDeliveryFee),
+      total: currentDeliveryFee === null ? "À confirmer" : formatDh(getBundleTotal(getCartQuantity()) + currentDeliveryFee),
+      customer: { name, phone, city, address },
+    };
+    const fallbackUrl = `https://wa.me/212640186093?text=${encodeURIComponent(formatOrderMessage(fallbackOrder))}`;
+    if (whatsappWindow) whatsappWindow.location = fallbackUrl;
+    else window.location.assign(fallbackUrl);
+    if (orderStatus) orderStatus.textContent = "La commande est envoyée via WhatsApp — cliquez sur le bouton si la page ne s'est pas ouverte.";
   } finally {
     submitting = false;
     updateTotal();

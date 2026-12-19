@@ -994,6 +994,22 @@ nav a:hover {
   cursor: pointer;
 }
 
+.whatsapp-fallback {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #fff;
+  background: #111217;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
 .order-form small {
   grid-column: 1 / -1;
   color: #82858d;
