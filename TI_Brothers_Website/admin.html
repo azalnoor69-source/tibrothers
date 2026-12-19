@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d12">
+  <title>Administration — TI Brothers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <header class="admin-header">
+    <a class="admin-brand" href="/" aria-label="Retour à TI Brothers"><img src="assets/logo.jpg" alt=""><span>TI BROTHERS <small>ADMIN</small></span></a>
+    <button id="logoutButton" class="quiet-button" type="button" hidden>Déconnexion</button>
+  </header>
+
+  <main class="admin-main">
+    <section id="loginPanel" class="login-panel" aria-labelledby="loginTitle">
+      <span class="eyebrow">ESPACE PRIVÉ</span>
+      <h1 id="loginTitle">Administration</h1>
+      <form id="loginForm" class="login-form">
+        <label>Email administrateur<input id="email" type="email" autocomplete="username" required></label>
+        <label>Mot de passe<input id="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary-button" type="submit">Se connecter</button>
+      </form>
+      <p id="loginMessage" class="message" role="status"></p>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="page-heading">
+        <div><span class="eyebrow">GESTION DES VENTES</span><h1>Commandes</h1></div>
+        <button id="refreshButton" class="quiet-button" type="button">Actualiser</button>
+      </div>
+
+      <div class="toolbar">
+        <label class="search-label">Rechercher<input id="searchOrders" type="search" placeholder="Nom ou téléphone"></label>
+        <label>Statut<select id="statusFilter">
+          <option value="">Tous les statuts</option>
+          <option value="new">Nouvelle</option>
+          <option value="confirmed">Confirmée</option>
+          <option value="shipped">Expédiée</option>
+          <option value="delivered">Livrée</option>
+          <option value="cancelled">Annulée</option>
+        </select></label>
+      </div>
+      <p id="dashboardMessage" class="message" role="status"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Client</th><th>Commande</th><th>Total</th><th>Statut</th><th>Contact</th></tr></thead>
+          <tbody id="ordersTable"><tr><td colspan="6" class="empty-state">Chargement des commandes…</td></tr></tbody>
+        </table>
+      </div>
+
+      <section class="rates-section" aria-labelledby="ratesTitle">
+        <div class="page-heading"><div><span class="eyebrow">LIVRAISON</span><h2 id="ratesTitle">Tarifs par ville</h2></div></div>
+        <form id="rateForm" class="rate-form">
+          <label>Ville<input id="rateCity" type="text" placeholder="Nom de la ville" required maxlength="100"></label>
+          <label>Frais en DH<input id="rateFee" type="number" min="0" max="5000" step="1" required></label>
+          <label class="active-toggle"><input id="rateActive" type="checkbox" checked> Tarif actif</label>
+          <button class="primary-button" type="submit">Enregistrer le tarif</button>
+        </form>
+        <ul id="ratesList" class="rates-list"><li class="empty-state">Chargement des tarifs…</li></ul>
+      </section>
+    </section>
+  </main>
+  <script src="admin.js" defer></script>
+</body>
+</html>
