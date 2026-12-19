@@ -505,12 +505,6 @@ nav a:hover {
   border-color: #596675;
 }
 
-.product-card.is-selected {
-  border-color: #ddd;
-  box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 24px 55px rgba(255,255,255,.07);
-  transform: translateY(-3px);
-}
-
 .product-gallery {
   background: var(--panel);
 }
@@ -519,7 +513,12 @@ nav a:hover {
   position: relative;
   overflow: hidden;
   aspect-ratio: 1.18 / 1;
-  background: #e9e9e9;
+  background: #e9edf0;
+}
+
+.product-card.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft), 0 24px 55px rgba(99,230,198,.1);
 }
 
 .product-image.light {
@@ -527,10 +526,11 @@ nav a:hover {
 }
 
 .product-image img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform .35s ease, opacity .2s ease;
+  transition: transform .35s ease;
 }
 
 .product-card:hover .product-image > img {
